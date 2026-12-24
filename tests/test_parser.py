@@ -5,6 +5,20 @@ from http import HTTPStatus
 from tika import parser
 
 
+def test_from_buffer_preserves_caller_headers(monkeypatch):
+    sent = {}
+
+    def capture(method, endpoint, path, data, headers, *args, **kwargs):
+        sent.update(headers)
+        return HTTPStatus.OK, b'[]'
+
+    monkeypatch.setattr(parser, 'callServer', capture)
+    headers = {'Accept': 'text/plain', 'Content-Language': 'en'}
+    parser.from_buffer(b'hello', headers=headers, raw_response=True)
+    assert sent == {'Accept': 'application/json', 'Content-Language': 'en'}
+    assert headers == {'Accept': 'text/plain', 'Content-Language': 'en'}
+
+
 def test_remote_pdf(remote_fixture_base_url):
     """parse remote PDF"""
     assert parser.from_file(f"{remote_fixture_base_url}/remote.pdf")
