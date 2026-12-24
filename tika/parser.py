@@ -57,7 +57,7 @@ def from_buffer(string, serverEndpoint=ServerEndpoint, xmlContent=False, headers
                     be a dictionary. This is optional
     :return:
     '''
-    headers = headers or {}
+    headers = dict(headers or {})
     headers.update({'Accept': 'application/json'})
 
     if not xmlContent:
