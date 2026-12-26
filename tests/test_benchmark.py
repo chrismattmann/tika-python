@@ -27,7 +27,10 @@ HEADERS = {"Accept-Encoding": "gzip, deflate"}
 
 def test_local_binary(benchmark):
     """parse file binary"""
-    response = benchmark(tika_from_binary, TEST_FILE_PATH)
+    # The first request of the run, right after the server has started. On the
+    # Windows runner its answer often takes longer than the default 60 seconds.
+    response = benchmark(
+        tika_from_binary, TEST_FILE_PATH, requestOptions={"timeout": 300})
     assert response["status"] == HTTPStatus.OK
 
 
@@ -88,6 +91,6 @@ def tika_from_buffer(file, headers=None):
         return tika.parser.from_buffer(file_obj.read(), headers=headers)
 
 
-def tika_from_binary(file, headers=None):
+def tika_from_binary(file, headers=None, **kwargs):
     with open(file, "rb") as file_obj:
-        return tika.parser.from_file(file_obj, headers=headers)
+        return tika.parser.from_file(file_obj, headers=headers, **kwargs)
