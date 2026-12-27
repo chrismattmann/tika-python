@@ -43,6 +43,9 @@ jobs:
         python -m pip list
 
     - name: Run tests
+      # The default shell on Windows, pwsh, goes on after a failing command and
+      # reports the result of the last one. bash stops at the first failure.
+      shell: bash
       run: |
         coverage run -m pytest --benchmark-disable
         coverage report

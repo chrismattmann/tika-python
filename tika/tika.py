@@ -109,6 +109,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.parse import urlparse as urlparse
+from urllib.request import url2pathname
 
 try:
     from rfc6266 import build_header
@@ -856,6 +857,22 @@ def checkJarSig(tikaServerJar, jarPath):
     return False
 
 
+def _localJarPath(tikaServerJar):
+    '''
+    Path of a jar that is already on this machine.
+
+    :param tikaServerJar: URL or path to the jar
+    :return: the path, or None if the jar has to be downloaded
+    '''
+    url = urlparse(tikaServerJar)
+    if url.scheme == 'file' and url.netloc in ('', 'localhost'):
+        return url2pathname(url.path)
+    # urlparse takes the drive letter of a Windows path for a URL scheme.
+    if url.scheme == '' or os.path.splitdrive(tikaServerJar)[0]:
+        return tikaServerJar
+    return None
+
+
 def cachedServerJar(tikaServerJar):
     '''
     Path to a verified server jar, downloading it if it is not cached yet.
@@ -864,9 +881,10 @@ def cachedServerJar(tikaServerJar):
     :return: path to a jar that has been checked
     :raises RuntimeError: if it cannot be verified; nothing is started
     '''
-    if urlparse(tikaServerJar).scheme == '':
+    localPath = _localJarPath(tikaServerJar)
+    if localPath is not None:
         # A jar the caller supplied by path. Not ours, so not cached or moved.
-        path = os.path.abspath(tikaServerJar)
+        path = os.path.abspath(localPath)
         if not checkJarSig(tikaServerJar, path):
             raise RuntimeError(
                 "the tika server jar at %s is not the one it should be; "

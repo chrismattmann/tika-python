@@ -26,6 +26,7 @@ Nothing here touches the network.
 """
 
 import hashlib
+import ntpath
 import os
 import stat
 import sys
@@ -277,21 +278,23 @@ class Response:
 def test_each_platform_gets_a_directory_under_its_own_conventions(monkeypatch):
     # An absolute path in this platform's own syntax: the assertion is that
     # LOCALAPPDATA is what gets consulted on Windows, and a C:\... literal is
-    # not absolute when these tests run on POSIX.
-    local_app_data = os.path.join(os.sep, "Users", "x", "AppData", "Local")
+    # not absolute when these tests run on POSIX. Nor is \Users absolute on
+    # Windows without a drive, since Python 3.13.
+    root = os.path.abspath(os.sep)
+    local_app_data = os.path.join(root, "Users", "x", "AppData", "Local")
     monkeypatch.setattr(tika_module, "Windows", True)
     monkeypatch.setenv("LOCALAPPDATA", local_app_data)
     assert tika_module._defaultCacheDir() == os.path.join(local_app_data, "tika")
 
     monkeypatch.setattr(tika_module, "Windows", False)
     monkeypatch.setattr(sys, "platform", "linux")
-    monkeypatch.setenv("XDG_CACHE_HOME", os.path.join(os.sep, "xdg"))
-    assert tika_module._defaultCacheDir() == os.path.join(os.sep, "xdg", "tika")
+    monkeypatch.setenv("XDG_CACHE_HOME", os.path.join(root, "xdg"))
+    assert tika_module._defaultCacheDir() == os.path.join(root, "xdg", "tika")
 
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
-    monkeypatch.setattr(os.path, "expanduser", lambda p: os.path.join(os.sep, "home", "x"))
+    monkeypatch.setattr(os.path, "expanduser", lambda p: os.path.join(root, "home", "x"))
     assert tika_module._defaultCacheDir() == os.path.join(
-        os.sep, "home", "x", ".cache", "tika")
+        root, "home", "x", ".cache", "tika")
 
 
 def test_with_no_home_directory_it_still_does_not_use_the_shared_one(monkeypatch):
@@ -442,6 +445,27 @@ def test_a_local_jar_that_fails_verification_is_refused(cache, tmp_path, monkeyp
     monkeypatch.setattr(tika_module, "TikaServerJarSha512", "ab" * 64)
     with pytest.raises(RuntimeError, match="refusing to run it"):
         tika_module.cachedServerJar(str(own))
+
+
+def test_a_file_url_is_a_local_jar_too(cache, tmp_path, monkeypatch):
+    """The README's way to run without internet access. requests has no
+    adapter for file:, so handing it one cannot work."""
+    payload = b"somebody's own build of tika-server"
+    own = tmp_path / "my tika-server.jar"
+    own.write_bytes(payload)
+    monkeypatch.setattr(tika_module, "TikaServerJarSha512", digest_of(payload))
+    assert tika_module.cachedServerJar(own.as_uri()) == str(own)
+    assert not (cache / "tika-server.jar").exists()
+
+
+@pytest.mark.parametrize("jar", [r"C:\tika\tika-server.jar", "C:/tika/tika-server.jar"])
+def test_a_drive_letter_is_not_a_url_scheme(cache, monkeypatch, jar):
+    """urlparse says it is one. With ntpath this is checked on every platform."""
+    monkeypatch.setattr(tika_module, "checkJarSig", lambda url, path: True)
+    with monkeypatch.context() as windows:
+        windows.setattr(os, "path", ntpath)
+        path = tika_module.cachedServerJar(jar)
+    assert path == r"C:\tika\tika-server.jar"
 
 
 # ------------------------------------------------------ the old location ---

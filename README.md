@@ -28,7 +28,7 @@ Installation (with pip)
 
 Airgap Environment Setup
 ------------------------
-To get this working in a disconnected environment, download a tika server file (both tika-server.jar and tika-server.jar.md5, which can be found [here](https://repo1.maven.org/maven2/org/apache/tika/tika-server-standard/)) and set the TIKA_SERVER_JAR environment variable to TIKA_SERVER_JAR="file:///<yourpath>/tika-server-standard.jar" which successfully tells `python-tika` to "download" this file and move it to `/tmp/tika-server-standard.jar` and run as background process.
+To get this working in a disconnected environment, download the tika server jar (which can be found [here](https://repo1.maven.org/maven2/org/apache/tika/tika-server-standard/)) and set the TIKA_SERVER_JAR environment variable to where it is, as a path (`/<yourpath>/tika-server-standard.jar`, on Windows `C:\<yourpath>\tika-server-standard.jar`) or as a URL (`file:///<yourpath>/tika-server-standard.jar`). `python-tika` leaves the file there and runs it as a background process.
 
 This is the only way to run `python-tika` without internet access. Without this set, the default is to check the tika version and pull latest every time from Apache.
 
@@ -37,7 +37,7 @@ Environment Variables
 These are read once, when tika/tika.py is initially loaded and used throughout after that.
 
 1. `TIKA_VERSION` - set to the version string, e.g., 1.12 or default to current Tika version.
-2. `TIKA_SERVER_JAR` - set to the full URL to the remote Tika server jar to download and cache.
+2. `TIKA_SERVER_JAR` - set to the full URL to the remote Tika server jar to download and cache, or to the path of a jar on this machine.
 3. `TIKA_SERVER_ENDPOINT` - set to the host (local or remote) for the running Tika server jar.
 4. `TIKA_CLIENT_ONLY` - if set to True, then `TIKA_SERVER_JAR` is ignored, and relies on the value for `TIKA_SERVER_ENDPOINT` and treats Tika like a REST client.
 3. `TIKA_JAR_HASH_ALGO` - set to `sha1` when running on FIPS-compliant systems; default value is `md5`.
