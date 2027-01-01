@@ -15,7 +15,7 @@ jobs:
       with:
         python-version: "3.14"
     # Ref: https://github.com/tox-dev/action-pre-commit-uv
-    - uses: tox-dev/action-pre-commit-uv@e09b8958484dfe71f4ac3bc7afb230ba506402ec # 1.0.5
+    - uses: tox-dev/action-pre-commit-uv@9316eafda3550b0365575c60b9f53725a81d0cfd # 1.1.2
 
   test:
     runs-on: ${{ matrix.os }}
